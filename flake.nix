@@ -1,5 +1,5 @@
 {
-  description = "pi-config — pi agent skills/extensions/prompts (devshell provides age + skill deps)";
+  description = "pi-config — pi agent skills/extensions/prompts (devshell provides age)";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -11,16 +11,13 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         pkgs.mkShell {
-            packages = [
-              pkgs.age # age + age-keygen (decrypt.sh / secret updates)
-              pkgs.nodejs # searxng-search skill (Node 18+)
-              pkgs.python3 # crawl4ai skill (JSON handling)
-              pkgs.curl # crawl4ai skill
-            ];
-            shellHook = ''
-              echo "pi-config devshell: age, nodejs, python3, curl"
-              echo "run ./setup.sh to decrypt secrets and link skills"
-            '';
+          packages = [
+            pkgs.age # age + age-keygen (decrypt.sh / secret updates)
+          ];
+          shellHook = ''
+            echo "pi-config devshell: age"
+            echo "run ./setup.sh to decrypt secrets and link skills"
+          '';
         };
     in
     {
