@@ -16,7 +16,9 @@ keys/          age public recipient key (committed; private key stays local)
 
 ## Setup (per machine)
 
-Requires: `age` (`nix profile install nixpkgs#age`), `node` (for some skills).
+This repo is a flake: `nix develop` gives a devshell with everything needed
+(`age`, `nodejs`, `python3`, `curl`). Alternatively install individually
+(`nix profile install nixpkgs#age nixpkgs#nodejs`, ...).
 
 ```bash
 # one time: create an age keypair (private key stays in ~/.age/)

@@ -26,7 +26,5 @@
     {
       devShells.x86_64-linux = forSystem "x86_64-linux";
       devShells.aarch64-linux = forSystem "aarch64-linux";
-      devShells.x86_64-darwin = forSystem "x86_64-darwin";
-      devShells.aarch64-darwin = forSystem "aarch64-darwin";
     };
 }
