@@ -24,7 +24,7 @@
         };
     in
     {
-      devShells.x86_64-linux = forSystem "x86_64-linux";
-      devShells.aarch64-linux = forSystem "aarch64-linux";
+      devShells.x86_64-linux.default = forSystem "x86_64-linux";
+      devShells.aarch64-linux.default = forSystem "aarch64-linux";
     };
 }
