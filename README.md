@@ -16,9 +16,13 @@ keys/          age public recipient key (committed; private key stays local)
 
 ## Setup (per machine)
 
-This repo is a flake: `nix develop` gives a devshell with `age` (for
-`decrypt.sh` and secret updates). Skill runtime deps (node, python3, curl)
-are expected from your normal environment.
+This repo is a flake. Skill runtime deps (python3, etc.) are expected from
+your normal environment; the flake only provides `age`:
+
+```bash
+nix run .#setup   # one-shot: decrypt secrets + link skills (age included)
+nix develop       # devshell with age, then run ./setup.sh
+```
 
 ```bash
 # one time: create an age keypair (private key stays in ~/.age/)
