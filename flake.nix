@@ -12,11 +12,9 @@
 
           # wrapper so `nix run .#setup` has age on PATH
           setupBin =
-            pkgs.writeShellScriptBin {
-              name = "pi-config-setup";
-              nativeBuildInputs = [ pkgs.age ];
-            }
+            pkgs.writeShellScriptBin "pi-config-setup"
             ''
+              export PATH="${pkgs.age}/bin:$PATH"
               exec "${./setup.sh}" "$@"
             '';
         in
