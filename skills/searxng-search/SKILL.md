@@ -9,7 +9,7 @@ Web search powered by a local [SearXNG](https://docs.searxng.org/) instance.
 
 ## Setup
 
-No npm dependencies are needed — the script uses native `fetch` (Node 18+).
+No dependencies — the script uses only the Python standard library (Python 3.9+).
 
 ## Configuration
 
@@ -35,13 +35,13 @@ Without this, the API returns a 403 error.
 ## Usage
 
 ```bash
-./search.js "query"
-./search.js "query" --num 10
-./search.js "query" --categories it
-./search.js "query" --engines google,bing
-./search.js "query" --time day   # day|week|month|year
-./search.js "query" --page 2
-./search.js "query" --lang fr
+./search.py "query"
+./search.py "query" --num 10
+./search.py "query" --categories it
+./search.py "query" --engines google,bing
+./search.py "query" --time day   # day|week|month|year
+./search.py "query" --page 2
+./search.py "query" --lang fr
 ```
 
 ### Options
