@@ -4,7 +4,14 @@
 #   2. symlink skills/extensions/prompts into ~/.pi/agent/
 set -euo pipefail
 
-REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# Prefer the checkout we were invoked from (e.g. `nix run .#setup` from the
+# repo dir, which runs a store copy of this script) so symlinks point at the
+# live repo; fall back to the script's own directory.
+if [ -f "$PWD/setup.sh" ] && [ -d "$PWD/secrets" ]; then
+  REPO_DIR="$PWD"
+else
+  REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+fi
 AGENTS_DIR="$HOME/.pi/agent"
 
 "$REPO_DIR/decrypt.sh"

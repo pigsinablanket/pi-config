@@ -15,7 +15,7 @@
             pkgs.writeShellScriptBin "pi-config-setup"
             ''
               export PATH="${pkgs.age}/bin:$PATH"
-              exec "${./setup.sh}" "$@"
+              exec "${./.}/setup.sh" "$@"
             '';
         in
         {
