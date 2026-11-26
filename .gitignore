@@ -1,0 +1,4 @@
+# Decrypted secrets (created by decrypt.sh, lives in ~/.config/pi-config/)
+.config.env
+*.env
+!config.env.example

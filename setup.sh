@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Set up this repo for the local pi agent:
+#   1. decrypt secrets -> ~/.config/pi-config/config.env
+#   2. symlink skills/extensions/prompts into ~/.pi/agent/
+set -euo pipefail
+
+REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+AGENTS_DIR="$HOME/.pi/agent"
+
+"$REPO_DIR/decrypt.sh"
+
+for dir in skills extensions prompts; do
+  [ -d "$REPO_DIR/$dir" ] || continue
+  mkdir -p "$AGENTS_DIR/$dir"
+  for item in "$REPO_DIR/$dir"/*; do
+    [ -e "$item" ] || continue
+    name=$(basename "$item")
+    dest="$AGENTS_DIR/$dir/$name"
+    if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+      # a real directory/file exists (e.g. an old copy) — move it aside
+      backup="$dest.bak.$(date +%s)"
+      echo "warning: $dest is not a symlink; moving it to $backup"
+      mv "$dest" "$backup"
+    fi
+    ln -sfn "$item" "$dest"
+    echo "linked $dest -> $item"
+  done
+done
+
+echo "done."
