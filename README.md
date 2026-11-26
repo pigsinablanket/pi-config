@@ -20,16 +20,13 @@ This repo is a flake. Skill runtime deps (python3, etc.) are expected from
 your normal environment; the flake only provides `age`:
 
 ```bash
-nix run .#setup   # one-shot: decrypt secrets + link skills (age included)
-nix develop       # devshell with age, then run ./setup.sh
-```
-
-```bash
 # one time: create an age keypair (private key stays in ~/.age/)
 age-keygen -o ~/.age/private.key
 
-# clone, then:
-./setup.sh
+# clone, then (either works):
+nix run .#setup   # one-shot: decrypt secrets + link skills (age included)
+./setup.sh        # if age is already on your PATH
+# or: nix develop, then ./setup.sh
 ```
 
 `setup.sh` decrypts `secrets/config.env.age` to
