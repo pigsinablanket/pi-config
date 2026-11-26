@@ -10,8 +10,7 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
         in
-        {
-          devShells.default = pkgs.mkShell {
+        pkgs.mkShell {
             packages = [
               pkgs.age # age + age-keygen (decrypt.sh / secret updates)
               pkgs.nodejs # searxng-search skill (Node 18+)
@@ -22,7 +21,6 @@
               echo "pi-config devshell: age, nodejs, python3, curl"
               echo "run ./setup.sh to decrypt secrets and link skills"
             '';
-          };
         };
     in
     {
