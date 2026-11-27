@@ -1,6 +1,6 @@
 ---
 name: searxng-search
-description: "Web search via a local SearXNG instance. Use when you need to search the web for documentation, facts, code examples, recent events, or any external information. Requires a running SearXNG instance (host configured via SEARXNG_HOST). Supports keyword queries, category filtering (general, it, science, news), and returns titles, URLs, and snippets."
+description: "Web search via a local SearXNG instance. Use when you need to search the web for documentation, facts, code examples, recent events, or any external information. Requires a running SearXNG instance (host configured via SEARXNG_HOST). Supports keyword queries and returns titles, URLs, and snippets."
 ---
 
 # SearXNG Search Skill
@@ -37,7 +37,6 @@ Without this, the API returns a 403 error.
 ```bash
 ./search.py "query"
 ./search.py "query" --num 10
-./search.py "query" --categories it
 ./search.py "query" --engines google,bing
 ./search.py "query" --time day   # day|week|month|year
 ./search.py "query" --page 2
@@ -49,7 +48,6 @@ Without this, the API returns a 403 error.
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--num N` | 10 | Number of results to display |
-| `--categories` | general | Comma-separated SearXNG categories (general, it, science, images, news, files, music) |
 | `--engines` | (all) | Comma-separated engine list (google, bing, duckduckgo, etc.) |
 | `--time` | (none) | Time range filter: `day`, `week`, `month`, `year` |
 | `--page N` | 1 | Page number |

@@ -40,7 +40,7 @@ load_env_file()
 SEARXNG_HOST = os.environ.get("SEARXNG_HOST", "http://127.0.0.1:8080")
 
 USAGE = (
-    'Usage: search.py "query" [--num N] [--categories cat1,cat2] '
+    'Usage: search.py "query" [--num N] '
     "[--engines e1,e2] [--time day|week|month|year] [--page N] [--lang en]"
 )
 
@@ -49,7 +49,6 @@ def parse_args(argv):
     opts = {
         "query": "",
         "num": 10,
-        "categories": "general",
         "engines": "",
         "time": "",
         "page": 1,
@@ -81,7 +80,6 @@ def main():
     params = {
         "q": opts["query"],
         "format": "json",
-        "categories": opts["categories"],
         "pageno": str(opts["page"]),
         "language": opts["lang"],
     }
