@@ -24,10 +24,10 @@ for dir in skills extensions prompts; do
     name=$(basename "$item")
     dest="$AGENTS_DIR/$dir/$name"
     if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-      # a real directory/file exists (e.g. an old copy) — move it aside
-      backup="$dest.bak.$(date +%s)"
-      echo "warning: $dest is not a symlink; moving it to $backup"
-      mv "$dest" "$backup"
+      # pi scans this directory, so backup copies must not live here; stop
+      # instead of moving the conflict aside
+      echo "error: $dest exists and is not a symlink; remove it, then re-run setup" >&2
+      exit 1
     fi
     ln -sfn "$item" "$dest"
     echo "linked $dest -> $item"
