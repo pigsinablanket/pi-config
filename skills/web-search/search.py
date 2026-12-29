@@ -5,6 +5,7 @@ import json
 import os
 import socket
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,7 +42,8 @@ SEARXNG_HOST = os.environ.get("SEARXNG_HOST", "http://127.0.0.1:8080")
 
 USAGE = (
     'Usage: search.py "query" [--num N] '
-    "[--engines e1,e2] [--time day|week|month|year] [--page N] [--lang en]"
+    "[--engines e1,e2] [--time day|week|month|year] [--page N] [--lang en] "
+    '[--categories c1,c2] [--json]'
 )
 
 
@@ -53,10 +55,16 @@ def parse_args(argv):
         "time": "",
         "page": 1,
         "lang": "en",
+        "categories": "",
+        "json": False,
     }
     i = 0
     while i < len(argv):
         arg = argv[i]
+        if arg == "--json":  # boolean flag: never consume the next arg
+            opts["json"] = True
+            i += 1
+            continue
         if arg.startswith("--"):
             key = arg[2:]
             if i + 1 < len(argv) and not argv[i + 1].startswith("--"):
@@ -85,36 +93,50 @@ def main():
     }
     if opts["engines"]:
         params["engines"] = opts["engines"]
+    if opts["categories"]:
+        params["categories"] = opts["categories"]
     if opts["time"]:
         params["time_range"] = opts["time"]
 
     url = f"{SEARXNG_HOST}/search?{urllib.parse.urlencode(params)}"
 
-    try:
-        with urllib.request.urlopen(url, timeout=30) as res:
-            status = res.status
-            text = res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        status = e.code
-        if status == 403:
-            print("Error: HTTP 403 — JSON format not enabled.", file=sys.stderr)
-            print("Add 'json' to search.formats in your SearXNG settings.yml:", file=sys.stderr)
-            print("  search:", file=sys.stderr)
-            print("    formats:", file=sys.stderr)
-            print("      - html", file=sys.stderr)
-            print("      - json", file=sys.stderr)
-        else:
-            print(f"Error: HTTP {status} from SearXNG at {SEARXNG_HOST}", file=sys.stderr)
-        sys.exit(1)
-    except urllib.error.URLError as e:
-        reason = e.reason
-        if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason).lower():
-            print(f"Error: Cannot reach SearXNG at {SEARXNG_HOST}. Is it running?", file=sys.stderr)
-        elif isinstance(reason, socket.gaierror) or "resolve" in str(reason).lower() or "name or service not known" in str(reason).lower():
-            print(f"Error: Cannot resolve hostname for {SEARXNG_HOST}.", file=sys.stderr)
-        else:
-            print(f"Error: {reason}", file=sys.stderr)
-        sys.exit(1)
+    attempt = 0
+    while True:
+        try:
+            with urllib.request.urlopen(url, timeout=30) as res:
+                status = res.status
+                text = res.read().decode("utf-8", errors="replace")
+            break
+        except urllib.error.HTTPError as e:
+            status = e.code
+            if status in (429, 503) and attempt < 3:
+                attempt += 1
+                wait_s = 2 ** attempt
+                print(
+                    f"HTTP {status} from SearXNG — retrying in {wait_s}s ({attempt}/3)",
+                    file=sys.stderr,
+                )
+                time.sleep(wait_s)
+                continue
+            if status == 403:
+                print("Error: HTTP 403 — JSON format not enabled.", file=sys.stderr)
+                print("Add 'json' to search.formats in your SearXNG settings.yml:", file=sys.stderr)
+                print("  search:", file=sys.stderr)
+                print("    formats:", file=sys.stderr)
+                print("      - html", file=sys.stderr)
+                print("      - json", file=sys.stderr)
+            else:
+                print(f"Error: HTTP {status} from SearXNG at {SEARXNG_HOST}", file=sys.stderr)
+            sys.exit(1)
+        except urllib.error.URLError as e:
+            reason = e.reason
+            if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason).lower():
+                print(f"Error: Cannot reach SearXNG at {SEARXNG_HOST}. Is it running?", file=sys.stderr)
+            elif isinstance(reason, socket.gaierror) or "resolve" in str(reason).lower() or "name or service not known" in str(reason).lower():
+                print(f"Error: Cannot resolve hostname for {SEARXNG_HOST}.", file=sys.stderr)
+            else:
+                print(f"Error: {reason}", file=sys.stderr)
+            sys.exit(1)
 
     # Detect HTML response (JSON format not enabled in settings.yml)
     if text.lstrip().startswith("<!") or text.lstrip().startswith("<html"):
@@ -135,6 +157,32 @@ def main():
     results = data.get("results") or []
     num = min(int(opts["num"] or 10), len(results))
     q = opts["query"]
+
+    if opts["json"]:
+        out = {
+            "query": q,
+            "count": num,
+            "total_results": data.get("number_of_results"),
+            "results": [
+                {
+                    "title": r.get("title"),
+                    "url": r.get("url"),
+                    "snippet": " ".join((r.get("content") or "").split()).strip(),
+                }
+                for r in results[:num]
+            ],
+            "unresponsive_engines": data.get("unresponsive_engines") or [],
+        }
+        print(json.dumps(out, ensure_ascii=False))
+        sys.exit(0)
+
+    unresponsive = data.get("unresponsive_engines") or []
+    if unresponsive:
+        names = ", ".join(
+            str(e[0]) if isinstance(e, (list, tuple)) and e else str(e)
+            for e in unresponsive
+        )
+        print(f"warning: unresponsive engines: {names}", file=sys.stderr)
 
     if num == 0:
         print(f"No results found (query: '{q}')")
