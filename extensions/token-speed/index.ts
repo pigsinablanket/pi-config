@@ -34,6 +34,7 @@ export default function (pi: ExtensionAPI) {
             clearTimeout(clearTimer);
             clearTimer = null;
         }
+        currentCtx = null;
     });
 
     pi.on("message_start", async (event, ctx) => {
@@ -49,8 +50,12 @@ export default function (pi: ExtensionAPI) {
             // Start periodic updates
             stopUpdateTimer();
             updateTimer = setInterval(() => {
-                if (currentCtx && tokenSamples.length >= 2) {
+                if (!currentCtx || tokenSamples.length < 2) return;
+                try {
                     updateStatus(currentCtx, tokenSamples);
+                } catch {
+                    // ctx went stale after a session reload; stop touching it
+                    stopUpdateTimer();
                 }
             }, 500);
         }
@@ -80,8 +85,12 @@ export default function (pi: ExtensionAPI) {
             if (clearTimer) clearTimeout(clearTimer);
             clearTimer = setTimeout(() => {
                 clearTimer = null;
-                if (currentCtx) {
+                if (!currentCtx) return;
+                try {
                     currentCtx.ui.setStatus("token-speed", "");
+                } catch {
+                    // ctx went stale after a session reload; nothing to clear
+                    currentCtx = null;
                 }
             }, 4000);
         }
