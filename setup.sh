@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Set up this repo for the local pi agent:
 #   1. decrypt secrets -> ~/.config/pi-config/config.env
-#   2. symlink AGENTS.md and skills/extensions/prompts into ~/.pi/agent/
+#   2. render models.json.tmpl -> ~/.pi/agent/models.json (contains hostname + apiKey)
+#   3. symlink AGENTS.md and skills/extensions/prompts into ~/.pi/agent/
 set -euo pipefail
 
 # Prefer the checkout we were invoked from (e.g. `nix run .#setup` from the
@@ -15,6 +16,20 @@ fi
 AGENTS_DIR="$HOME/.pi/agent"
 
 "$REPO_DIR/decrypt.sh"
+
+# Render models.json from the decrypted secrets; the output holds the
+# provider hostname and apiKey, so it lives outside the repo.
+CONFIG_ENV="${PI_CONFIG_ENV:-$HOME/.config/pi-config/config.env}"
+if [ -f "$REPO_DIR/models.json.tmpl" ] && [ -f "$CONFIG_ENV" ]; then
+  set -a; . "$CONFIG_ENV"; set +a
+  out="$AGENTS_DIR/models.json"
+  sed -e "s|\${LLAMACPP_BASE_URL}|$LLAMACPP_BASE_URL|g" \
+      -e "s|\${LLAMACPP_API_KEY}|$LLAMACPP_API_KEY|g" \
+      "$REPO_DIR/models.json.tmpl" > "$out.tmp"
+  mv "$out.tmp" "$out"
+  chmod 600 "$out"
+  echo "rendered $out"
+fi
 
 if [ -f "$REPO_DIR/AGENTS.md" ]; then
   dest="$AGENTS_DIR/AGENTS.md"

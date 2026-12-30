@@ -1,0 +1,73 @@
+{
+  "providers": {
+     "llamacpp": {
+      "baseUrl": "${LLAMACPP_BASE_URL}",
+      "api": "openai-completions",
+      "apiKey": "${LLAMACPP_API_KEY}",
+      "models": [
+          {
+              "id": "Muse-Glimmer-1.5-30B-UD-Q5_K_XL",
+              "contextWindow": 200000,
+              "maxTokens": 32768,
+              "reasoning": true,
+              "thinkingLevelMap": {
+                  "off": "low",
+                  "minimal": "low",
+                  "low": "low",
+                  "medium": "medium",
+                  "high": "high",
+                  "xhigh": "xhigh"
+              }
+          },
+          {
+              "id": "Qwen4-35B-A3B-UD-Q5_K_XL",
+              "contextWindow": 200000,
+              "maxTokens": 32768,
+              "reasoning": true,
+              "thinkingLevelMap": {
+                  "low": "low",
+                  "medium": "medium",
+                  "high": "high",
+                  "xhigh": "xhigh"
+              },
+              "compatibility": {
+                  "reasoningField": "reasoning_content"
+              },
+              "preserve_thinking": true
+          },
+          {
+              "id": "Qwen4-35B-A3B-Basalt-NVFP4",
+              "contextWindow": 200000,
+              "maxTokens": 32768,
+              "reasoning": true,
+              "thinkingLevelMap": {
+                  "low": "low",
+                  "medium": "medium",
+                  "high": "high",
+                  "xhigh": "xhigh"
+              },
+              "compatibility": {
+                  "reasoningField": "reasoning_content"
+              },
+              "preserve_thinking": true
+          },
+          {
+              "id": "Qwen4-35B-A3B-Basalt-Q5_K_XL",
+              "contextWindow": 200000,
+              "maxTokens": 32768,
+              "reasoning": true,
+              "thinkingLevelMap": {
+                  "low": "low",
+                  "medium": "medium",
+                  "high": "high",
+                  "xhigh": "xhigh"
+              },
+              "compatibility": {
+                  "reasoningField": "reasoning_content"
+              },
+              "preserve_thinking": true
+          }
+      ]
+    }
+  }
+}
