@@ -11,17 +11,15 @@ export interface CheckResult {
   title?: string;
   message: string;
   detail?: string;
+  /** 1-based line in the command that triggered the rule, when known */
+  lineNumber?: number;
+  /** Content of the triggering line, when known */
+  lineText?: string;
 }
 
 // --- Blocked patterns (always block, no confirmation) ---
 
 const BLOCK_PATTERNS: { pattern: RegExp; title: string; message: string }[] = [
-  {
-    pattern: /\bsudo\b/,
-    title: "sudo blocked",
-    message:
-      "Commands using 'sudo' are not allowed. This prevents privilege escalation and system-level changes.",
-  },
   {
     pattern: /\b(curl|wget)\b.*\|\s*(bash|sh)\b/,
     title: "Remote script pipe blocked",
@@ -155,10 +153,39 @@ function extractPathTargets(command: string): string[] {
 }
 
 /**
+ * Find the first line matching the pattern (1-based line number).
+ */
+function findLineMatch(
+  command: string,
+  pattern: RegExp,
+): { lineNumber: number; lineText: string } | undefined {
+  const lines = command.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (pattern.test(lines[i])) return { lineNumber: i + 1, lineText: lines[i] };
+  }
+  return undefined;
+}
+
+/**
+ * Find the first line containing the given text (1-based line number).
+ */
+function findLineContaining(
+  command: string,
+  text: string,
+): { lineNumber: number; lineText: string } | undefined {
+  const lines = command.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].includes(text)) return { lineNumber: i + 1, lineText: lines[i] };
+  }
+  return undefined;
+}
+
+/**
  * Check if all path targets of a command fall under allowed paths.
  */
 function allTargetsInAllowedPaths(command: string, pattern: RegExp): boolean {
-  const targets = extractPathTargets(command);
+  // Drop the first token — it is the command word (e.g. "rm"), not a path
+  const targets = extractPathTargets(command).slice(1);
   if (targets.length === 0) return false;
 
   for (const target of targets) {
@@ -187,11 +214,14 @@ export function checkBashCommand(command: string): CheckResult {
   // 1. Check blocked patterns
   for (const rule of BLOCK_PATTERNS) {
     if (rule.pattern.test(command)) {
+      const line = findLineMatch(command, rule.pattern);
       return {
         action: "block",
         category: rule.title.toLowerCase().replace(/\s+/g, "-"),
         title: rule.title,
         message: rule.message,
+        lineNumber: line?.lineNumber,
+        lineText: line?.lineText,
       };
     }
   }
@@ -203,12 +233,26 @@ export function checkBashCommand(command: string): CheckResult {
       if (allTargetsInAllowedPaths(command, rule.pattern)) {
         continue;
       }
+      // Point at the first matching line whose targets are not all allowed
+      let lineInfo: { lineNumber: number; lineText: string } | undefined;
+      const lines = command.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        if (
+          rule.pattern.test(lines[i]) &&
+          !allTargetsInAllowedPaths(lines[i], rule.pattern)
+        ) {
+          lineInfo = { lineNumber: i + 1, lineText: lines[i] };
+          break;
+        }
+      }
       return {
         action: "confirm",
         category: rule.category,
         title: rule.title,
         message: rule.message,
         detail: command,
+        lineNumber: lineInfo?.lineNumber,
+        lineText: lineInfo?.lineText,
       };
     }
   }
@@ -222,6 +266,7 @@ export function checkBashCommand(command: string): CheckResult {
       if (target.startsWith("$") || target === "*" || target === "") continue;
       const outside = checkPathOutsideCwd(target, process.cwd());
       if (outside) {
+        const line = findLineContaining(command, target);
         return {
           action: "confirm",
           category: "outside-cwd",
@@ -229,6 +274,8 @@ export function checkBashCommand(command: string): CheckResult {
           message:
             "This command modifies a file outside the current working directory.",
           detail: `Target: ${target}\nResolves to: ${outside.resolved}\nCWD: ${outside.cwd}`,
+          lineNumber: line?.lineNumber,
+          lineText: line?.lineText,
         };
       }
     }

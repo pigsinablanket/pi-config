@@ -60,17 +60,34 @@ export async function promptConfirm(
     container.addChild(new Spacer(1));
     container.addChild(new Text(theme.fg("text", result.message), 1, 0));
 
-    // Detail (command or path info)
+    // Offending line, shown on its own when the detail is not the raw
+    // command (outside-CWD results carry structured path info instead)
+    const detailIsCommand = command !== undefined && result.detail === command;
+    if (result.lineText && result.lineNumber && !detailIsCommand) {
+      const totalLines = command ? command.split("\n").length : 1;
+      container.addChild(new Spacer(1));
+      container.addChild(
+        new Text(theme.fg("dim", `  line ${result.lineNumber} of ${totalLines}:`), 1, 0),
+      );
+      container.addChild(
+        new Text(highlightLine(theme as SafeguardTheme, tui.width, result.lineText), 0, 0),
+      );
+    }
+
+    // Detail (command or path info), windowed around the offending line
     if (result.detail || command) {
       container.addChild(new Spacer(1));
       const detailText = result.detail || command || "";
-      const lines = detailText.split("\n").map((line) => {
-        return truncateToWidth(
-          theme.bg("customMessageBg", theme.fg("dim", `  ${line}`)),
-          tui.width,
-        );
-      });
-      for (const line of lines) {
+      const allLines = detailText.split("\n");
+      const offenderIdx =
+        detailIsCommand && result.lineNumber ? result.lineNumber - 1 : -1;
+      const rendered = renderDetailLines(
+        allLines,
+        offenderIdx,
+        theme as SafeguardTheme,
+        tui.width,
+      );
+      for (const line of rendered) {
         container.addChild(new Text(line, 0, 0));
       }
     }
@@ -112,6 +129,65 @@ export async function promptConfirm(
       },
     };
   }, { overlay: true });
+}
+
+// --- Detail rendering ---
+
+const MAX_DETAIL_LINES = 8;
+const CONTEXT_LINES = 2;
+
+function dimLine(theme: SafeguardTheme, width: number, line: string): string {
+  return truncateToWidth(
+    theme.bg("customMessageBg", theme.fg("dim", `  ${line}`)),
+    width,
+  );
+}
+
+function highlightLine(theme: SafeguardTheme, width: number, line: string): string {
+  return truncateToWidth(
+    theme.bg("customMessageBg", theme.fg("error", theme.bold(`▶ ${line}`))),
+    width,
+  );
+}
+
+function elideLine(theme: SafeguardTheme, width: number, count: number): string {
+  return truncateToWidth(
+    theme.fg("dim", `  ⋯ ${count} more line${count === 1 ? "" : "s"} omitted ⋯`),
+    width,
+  );
+}
+
+/**
+ * Render detail lines, windowing around the offending line (0-based index,
+ * or -1) when there are too many lines to show in full.
+ */
+function renderDetailLines(
+  lines: string[],
+  offenderIdx: number,
+  theme: SafeguardTheme,
+  width: number,
+): string[] {
+  let start = 0;
+  let end = lines.length;
+  if (lines.length > MAX_DETAIL_LINES) {
+    if (offenderIdx >= 0 && offenderIdx < lines.length) {
+      start = Math.max(0, offenderIdx - CONTEXT_LINES);
+      end = Math.min(lines.length, offenderIdx + CONTEXT_LINES + 1);
+    } else {
+      end = MAX_DETAIL_LINES;
+    }
+  }
+  const out: string[] = [];
+  if (start > 0) out.push(elideLine(theme, width, start));
+  for (let i = start; i < end; i++) {
+    out.push(
+      i === offenderIdx
+        ? highlightLine(theme, width, lines[i])
+        : dimLine(theme, width, lines[i]),
+    );
+  }
+  if (end < lines.length) out.push(elideLine(theme, width, lines.length - end));
+  return out;
 }
 
 // --- ButtonRow component ---

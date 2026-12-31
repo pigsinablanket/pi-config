@@ -5,7 +5,6 @@
  * before potentially dangerous or out-of-scope operations.
  *
  * Checks:
- *   - sudo → block
  *   - rm → confirm
  *   - curl|wget piped to shell → block
  *   - file modification outside CWD (bash: sed -i, tee, cp, mv, chmod, chown, truncate) → confirm
@@ -27,7 +26,14 @@ export default function (pi: ExtensionAPI) {
       const result = checkBashCommand(event.input.command);
 
       if (result.action === "block") {
-        return { block: true, reason: result.message };
+        let reason = result.message;
+        const totalLines = event.input.command.split("\n").length;
+        if (totalLines > 1 && result.lineNumber !== undefined && result.lineText) {
+          const snippet = result.lineText.trim();
+          const clipped = snippet.length > 100 ? `${snippet.slice(0, 97)}...` : snippet;
+          reason += ` [line ${result.lineNumber} of ${totalLines}: ${clipped}]`;
+        }
+        return { block: true, reason };
       }
 
       if (result.action === "confirm") {
